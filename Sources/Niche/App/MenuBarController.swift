@@ -75,13 +75,23 @@ final class MenuBarController {
 
         // 有新版本时在设置前插入更新区。
         if let release = UpdateChecker.shared.latestRelease {
+            let displayVersion = UpdateChecker.shared.installState == .readyToInstall
+                ? (UpdateChecker.shared.readyVersion ?? release.displayVersion)
+                : release.displayVersion
             let badge = menu.addItem(
-                withTitle: String(localized: "新版本可用：\(release.displayVersion)"),
+                withTitle: String(localized: "新版本可用：\(displayVersion)"),
                 action: nil, keyEquivalent: ""
             )
             badge.isEnabled = false
-            let install = NSMenuItem(title: String(localized: "安装更新"), action: #selector(installUpdate), keyEquivalent: "")
+            let installTitle: String
+            switch UpdateChecker.shared.installState {
+            case .readyToInstall: installTitle = String(localized: "重启以更新")
+            case .downloading:    installTitle = String(localized: "正在下载更新…")
+            case .idle:           installTitle = String(localized: "安装更新")
+            }
+            let install = NSMenuItem(title: installTitle, action: #selector(installUpdate), keyEquivalent: "")
             install.target = self
+            install.isEnabled = UpdateChecker.shared.installState != .downloading
             menu.addItem(install)
             menu.addItem(.separator())
         }

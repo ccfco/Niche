@@ -2090,6 +2090,86 @@
           }
         }
       }
+    },
+    "自动下载更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically Download Updates"
+          }
+        }
+      }
+    },
+    "在后台下载新版本，只需重启即可完成安装。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download new versions in the background. You only need to restart to finish installing."
+          }
+        }
+      }
+    },
+    "重启以更新": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restart to Update"
+          }
+        }
+      }
+    },
+    "正在下载更新…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading Update…"
+          }
+        }
+      }
+    },
+    "更新已就绪，重启以安装": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Ready to Install"
+          }
+        }
+      }
+    },
+    "正在后台下载…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloading in the background…"
+          }
+        }
+      }
+    },
+    "Niche %@ 已下载完成，重启即可完成安装。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niche %@ is downloaded. Restart to finish installing."
+          }
+        }
+      }
+    },
+    "Niche %@ 正在后台下载。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Niche %@ is downloading in the background."
+          }
+        }
+      }
     }
   },
   "version": "1.1"

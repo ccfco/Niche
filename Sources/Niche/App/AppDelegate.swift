@@ -10,6 +10,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Sparkle 更新器(安装层)。强持有,startingUpdater:false + 手动 start,
     /// 确保 automaticallyChecksForUpdates 在 updater 真正跑起来前就已关闭(消除时序疑虑)。
     private var sparkleUpdater: SPUStandardUpdaterController?
+    private var sparkleDelegate: NicheSparkleUpdaterDelegate?
+    private var sparkleAutoDownloadObservation: NSKeyValueObservation?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         // LSUIElement app 默认就是 accessory;显式声明以防被其它配置改写。
@@ -48,20 +50,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 装配 Sparkle：检测交给 UpdateChecker（appcast.xml），Sparkle 只做安装器，
     /// 故关掉它自己的定时检查；把「触发安装」闭包注入 UpdateChecker。
     private func setupSparkle() {
+        let delegate = NicheSparkleUpdaterDelegate(checker: UpdateChecker.shared)
+        sparkleDelegate = delegate
+
         let controller = SPUStandardUpdaterController(
             startingUpdater: false,
-            updaterDelegate: nil,
+            updaterDelegate: delegate,
             userDriverDelegate: nil
         )
         controller.updater.automaticallyChecksForUpdates = false
+        controller.updater.automaticallyDownloadsUpdates = UpdateChecker.shared.autoDownloadEnabled
         do {
             try controller.updater.start()
         } catch {
+            // 启动失败时不注入 installHandler：installUpdate 的 fallback 会打开 release
+            // 下载页，比调用未启动的 updater 静默 no-op 更有反馈。
             Log.updates.error("Sparkle updater 启动失败: \(error.localizedDescription, privacy: .public)")
+            sparkleUpdater = controller
+            return
         }
         sparkleUpdater = controller
+
+        // Sparkle 标准更新弹窗里「以后自动下载」的勾选框会写 SUAutomaticallyUpdate；
+        // 观察并镜像回自有设置，避免两个真相源分叉。
+        sparkleAutoDownloadObservation = controller.updater.observe(
+            \.automaticallyDownloadsUpdates, options: [.new]
+        ) { _, change in
+            guard let enabled = change.newValue else { return }
+            Task { @MainActor in
+                UpdateChecker.shared.applyExternalAutoDownload(enabled)
+            }
+        }
+
         UpdateChecker.shared.installHandler = { [weak self] in
             self?.sparkleUpdater?.updater.checkForUpdates()
+        }
+        UpdateChecker.shared.backgroundDownloadHandler = { [weak self] in
+            guard let updater = self?.sparkleUpdater?.updater, !updater.sessionInProgress else { return false }
+            updater.checkForUpdatesInBackground()
+            return updater.sessionInProgress
+        }
+        UpdateChecker.shared.onAutoDownloadChanged = { [weak self] enabled in
+            self?.sparkleUpdater?.updater.automaticallyDownloadsUpdates = enabled
         }
     }
 
