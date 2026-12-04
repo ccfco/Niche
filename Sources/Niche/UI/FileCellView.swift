@@ -120,7 +120,7 @@ struct FileCellView: View {
         }
         // 整格 hover 只提供轻反馈；完整名称仅由下方真实被截断的文字挂系统 Help Tag。
         .onHover { isHovered = $0 }
-        .animation(.easeOut(duration: 0.12), value: isHovered)
+        .animation(MotionTokens.hover, value: isHovered)
         .overlay(alignment: .topTrailing) {
             if isDownloading {
                 ProgressView().controlSize(.small).padding(edge.badgeInset)

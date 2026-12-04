@@ -50,7 +50,7 @@ struct FolderTabsView: View {
     @State private var dropGate = DropGate()
 
     private let coordSpace = "nicheTabBar"
-    private let reorderAnim = Animation.spring(response: 0.28, dampingFraction: 0.82)
+    private let reorderAnim = MotionTokens.feedback
     private var effectiveReorderAnim: Animation? { motion.reduceMotion ? nil : reorderAnim }
 
     /// 正式 tab(非临时)的 id 顺序 —— 与 `BindingStore.bindings` 索引对齐(临时 tab 追加在后)。

@@ -46,7 +46,7 @@ struct ContentPanelView: View {
         .clipShape(RoundedRectangle(cornerRadius: edge.panelCornerRadius, style: .continuous))
         .environment(motion)
         // Reduce Motion:交错/展开动画降级为淡入(spec §4.3)。
-        .animation(motion.reduceMotion ? .none : .smooth, value: model.currentTab)
+        .animation(motion.reduceMotion ? .none : MotionTokens.content, value: model.currentTab)
         // 键盘导航统一由 PanelController 的 keyDown monitor 处理(面板键盘权威),
         // 不再用面板级 .onKeyPress —— 那会与 Table 抢焦点产生二义性(#1/#2/#22)。
     }

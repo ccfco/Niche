@@ -21,7 +21,7 @@ struct NicheSegmentedGlass<Value: Hashable>: View {
     @State private var hovered: Value?
     private let edge = EdgeMetrics.standard
     private var feedback: Animation? {
-        motion.reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.82)
+        motion.reduceMotion ? nil : MotionTokens.feedback
     }
 
     var body: some View {
@@ -59,7 +59,7 @@ struct NicheSegmentedGlass<Value: Hashable>: View {
         let edge: EdgeMetrics
         let reduceMotion: Bool
         private var feedback: Animation? {
-            reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.82)
+            reduceMotion ? nil : MotionTokens.feedback
         }
 
         func makeBody(configuration: Configuration) -> some View {

@@ -32,7 +32,7 @@ struct FileGridView: View {
                     if motion.reduceMotion {
                         proxy.scrollTo(index, anchor: .center)
                     } else {
-                        withAnimation(.easeOut(duration: 0.18)) { proxy.scrollTo(index, anchor: .center) }
+                        withAnimation(MotionTokens.scroll) { proxy.scrollTo(index, anchor: .center) }
                     }
                 }
             }

@@ -26,12 +26,16 @@ final class PanelController {
     }
 
     static func presentationAnimation(source: PresentationSource, reduceMotion: Bool) -> AnimationPlan {
-        if reduceMotion { return AnimationPlan(duration: 0.1, animatesFrame: false) }
-        return AnimationPlan(duration: source == .draggingFile ? 0.12 : 0.16, animatesFrame: true)
+        if reduceMotion { return AnimationPlan(duration: MotionTokens.reducedPresentFade, animatesFrame: false) }
+        let duration = source == .draggingFile ? MotionTokens.panelPresentDragging : MotionTokens.panelPresent
+        return AnimationPlan(duration: duration, animatesFrame: true)
     }
 
     static func dismissalAnimation(reduceMotion: Bool) -> AnimationPlan {
-        AnimationPlan(duration: reduceMotion ? 0.08 : 0.12, animatesFrame: !reduceMotion)
+        AnimationPlan(
+            duration: reduceMotion ? MotionTokens.reducedDismissFade : MotionTokens.panelDismiss,
+            animatesFrame: !reduceMotion
+        )
     }
 
     private(set) var panel: NichePanel?
@@ -151,8 +155,8 @@ final class PanelController {
             panel.setFrame(newFrame, display: true)
         } else {
             NSAnimationContext.runAnimationGroup { ctx in
-                ctx.duration = 0.2
-                ctx.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+                ctx.duration = MotionTokens.panelLayout
+                ctx.timingFunction = CAMediaTimingFunction(name: MotionTokens.layoutCurve)
                 panel.animator().setFrame(newFrame, display: true)
             }
         }
@@ -183,6 +187,9 @@ final class PanelController {
         panel.mode = .transient
         let size = CGSize(width: panelWidth, height: panelHeight)
         let target = anchor.targetFrame(panelSize: size, visible: screen.visibleFrame)
+        // 窗口当前在别的屏:新屏建立 surface 期间画面不可见,动画若立即起跑会丢掉前半段
+        // (实测约 45ms/0.16s,可见部分只剩一半)。单屏窗口 surface 已在屏上,无需等待。
+        let needsScreenSwitch = panel.screen != screen
         lastAnchor = anchor
         presentedScreenFrame = screen.frame   // 触发去重要连屏幕身份一起比(见 activeTransient)
         anchorRect = anchor.corridorRect(target: target, screenFrame: screen.frame)
@@ -197,12 +204,17 @@ final class PanelController {
         snapGlass(toContentHeight: target.height)   // 玻璃先到目标尺寸,窗口长大只是裁切露出(无 morph)
         panel.alphaValue = 0
         panel.orderFrontRegardless()
+        if needsScreenSwitch {
+            // 先把 collapsed 首帧真正画出来,再让动画接管;否则动画在不可见的 40ms 里空转。
+            panel.displayIfNeeded()
+            panel.contentView?.displayIfNeeded()
+        }
         panel.makeKey()
         isPresenting = true   // 生长动画期间抑制 relayout,避免与展开动画打架(#14)
         let gen = showGeneration
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = animation.duration
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            ctx.timingFunction = CAMediaTimingFunction(name: MotionTokens.presentCurve)
             if animation.animatesFrame { panel.animator().setFrame(target, display: true) }
             panel.animator().alphaValue = 1
         }, completionHandler: { [weak self] in
@@ -255,7 +267,7 @@ final class PanelController {
             : nil
         NSAnimationContext.runAnimationGroup({ ctx in
             ctx.duration = animation.duration
-            ctx.timingFunction = CAMediaTimingFunction(name: .easeIn)   // 加速收进刘海
+            ctx.timingFunction = CAMediaTimingFunction(name: MotionTokens.dismissCurve)   // 加速收进刘海
             if let collapse { panel.animator().setFrame(collapse, display: true) }
             panel.animator().alphaValue = 0
         }, completionHandler: { [weak self] in

@@ -19,7 +19,7 @@ struct NicheFooterGlassButtonStyle: ButtonStyle {
         @State private var isHovered = false
         private let edge = EdgeMetrics.standard
         private var feedback: Animation? {
-            motion.reduceMotion ? nil : .spring(response: 0.22, dampingFraction: 0.82)
+            motion.reduceMotion ? nil : MotionTokens.feedback
         }
 
         var body: some View {
