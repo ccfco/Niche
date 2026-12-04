@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- 访达右键扩展:系统强制 app extension 沙盒,与主 app(不沙盒)无关。
+	     不需要 App Group —— Niche 以 ad-hoc 签名分发、没有 TeamID,共享容器建不出来;
+	     选中项路径经 niche:// URL scheme 回传主 app。不要改成读共享 UserDefaults。 -->
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+</dict>
+</plist>

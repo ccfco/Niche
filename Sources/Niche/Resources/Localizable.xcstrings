@@ -551,6 +551,26 @@
         }
       }
     },
+    "固定到 Niche": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin to Niche"
+          }
+        }
+      }
+    },
+    "固定当前文件夹到 Niche": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pin Current Folder to Niche"
+          }
+        }
+      }
+    },
     "图标大小": {
       "localizations": {
         "en": {

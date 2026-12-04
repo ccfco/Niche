@@ -691,24 +691,45 @@ final class NicheController {
         environment.bindingStore.move(from: IndexSet(integer: from), to: to)
     }
 
-    /// 拖文件夹进 tab 栏 → 固定为常驻绑定。只接文件夹,去重已绑定路径;按落点 index 定位插入,
-    /// 选中落点处第一个。复用 pinTemporary 同款 bookmark + pendingSelect 路径,重建由 $bindings 订阅统一驱动。
+    /// 拖文件夹进 tab 栏 → 固定为常驻绑定。按落点 index 定位插入,选中落点处第一个。
     private func dropFolders(_ urls: [URL], at index: Int?) {
-        let existing = Set(environment.bindingStore.bindings.map(\.path))
-        let folders = urls.filter { url in
-            guard !url.path.isEmpty, !existing.contains(url.path) else { return false }
-            var isDir: ObjCBool = false   // FileManager 命中真实文件系统:跨进程 resourceValues 不可靠
-            return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) && isDir.boolValue
-        }
-        guard !folders.isEmpty else { return }
-        let newBindings = folders.map {
-            FolderBinding(bookmarkData: DirectoryMirror.makeBookmark(for: $0), path: $0.path)
-        }
+        let newBindings = makeBindings(from: urls)
+        guard !newBindings.isEmpty else { return }
         pendingSelectBindingID = newBindings.first?.id   // 选中落点处第一个(松手即看到它被选中)
         if let index {
             environment.bindingStore.insert(newBindings, at: index)   // 定位插入到光标落点
         } else {
             environment.bindingStore.add(newBindings)                 // 几何未就绪:末尾追加兜底
+        }
+    }
+
+    /// 访达扩展固定文件夹:没有鼠标落点,一律追加到末尾,随后把面板叫出来并展示新 tab。
+    /// 与拖入共用同一套校验/去重/bookmark 生成,差异只在"落在哪"。
+    func pinFolderFromExternal(_ urls: [URL]) {
+        let newBindings = makeBindings(from: urls)
+        let targetID: FolderBinding.ID?
+        if let first = newBindings.first {
+            pendingSelectBindingID = first.id
+            environment.bindingStore.add(newBindings)
+            targetID = first.id
+        } else {
+            // 全都已在列表里:切到第一个命中的既有 tab,重复固定同一文件夹不该像没反应。
+            targetID = environment.bindingStore.bindings.first { binding in
+                urls.contains { $0.path == binding.path }
+            }?.id
+        }
+        if let targetID { showFolder(targetID) }
+    }
+
+    /// 文件夹校验 + 去重 + bookmark 生成(拖入与访达固定共用)。
+    private func makeBindings(from urls: [URL]) -> [FolderBinding] {
+        let existing = Set(environment.bindingStore.bindings.map(\.path))
+        return urls.filter { url in
+            guard !url.path.isEmpty, !existing.contains(url.path) else { return false }
+            var isDir: ObjCBool = false   // FileManager 命中真实文件系统:跨进程 resourceValues 不可靠
+            return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) && isDir.boolValue
+        }.map {
+            FolderBinding(bookmarkData: DirectoryMirror.makeBookmark(for: $0), path: $0.path)
         }
     }
 

@@ -44,6 +44,7 @@ targets:
     dependencies:
       - package: Sparkle
         product: Sparkle
+      - target: NicheFinderSync
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ccfco.Niche
@@ -53,6 +54,30 @@ targets:
         ENABLE_PREVIEWS: YES
         ASSETCATALOG_COMPILER_GENERATE_SWIFT_ASSET_SYMBOL_EXTENSIONS: YES
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+
+  # 访达右键扩展。系统强制 app extension 沙盒;无 App Group(ad-hoc 无 TeamID),
+  # 选中项经 niche:// URL scheme 回传主 app。
+  NicheFinderSync:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Sources/NicheFinderSync
+      # 与主 app 共用同一份素材/词条,避免图标与文案双源漂移。
+      - path: Sources/Niche/Assets.xcassets
+      - path: Sources/Niche/Resources/Localizable.xcstrings
+    dependencies:
+      - sdk: FinderSync.framework
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.ccfco.Niche.FinderSync
+        PRODUCT_NAME: NicheFinderSync
+        GENERATE_INFOPLIST_FILE: NO
+        INFOPLIST_FILE: Sources/NicheFinderSync/Info.plist
+        # 覆盖项目级 Niche.entitlements:扩展必须带自己的沙盒声明。
+        CODE_SIGN_ENTITLEMENTS: Sources/NicheFinderSync/NicheFinderSync.entitlements
+        # 与主 app 共享 AppIcon;菜单项图标直接取同一份素材。
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SKIP_INSTALL: YES
 
   NicheTests:
     type: bundle.unit-test

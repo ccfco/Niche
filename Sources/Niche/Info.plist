@@ -26,6 +26,17 @@
 	<string>$(MACOSX_DEPLOYMENT_TARGET)</string>
 	<key>LSApplicationCategoryType</key>
 	<string>public.app-category.utilities</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.ccfco.Niche.pin</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>niche</string>
+			</array>
+		</dict>
+	</array>
 	<!-- menu bar accessory:不进 Dock、无主窗口(沿用 Clipin) -->
 	<key>LSUIElement</key>
 	<true/>
