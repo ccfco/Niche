@@ -321,16 +321,24 @@ struct AboutSettings: View {
                 get: { checker.autoCheckEnabled },
                 set: { checker.setAutoCheckEnabled($0) }
             ))
+            Toggle("自动下载更新", isOn: Binding(
+                get: { checker.autoDownloadEnabled },
+                set: { checker.setAutoDownloadEnabled($0) }
+            ))
+            Text("在后台下载新版本，只需重启即可完成安装。")
+                .settingsCaption()
         }
 
         Section(String(localized: "更新")) {
             LabeledContent("状态") { updateStatusView }
             if let release = checker.latestRelease {
                 HStack(spacing: EdgeMetrics.standard.itemSpacing) {
-                    Button("安装更新") { checker.installUpdate() }
+                    Button(installButtonTitle) { checker.installUpdate() }
+                        .disabled(checker.installState == .downloading)
                     Button("查看 Release") { checker.openReleasePage() }
                 }
-                Text("Niche \(release.displayVersion) 已可安装（一键自动安装）。").settingsCaption()
+                Text(installDetailText(for: release))
+                    .settingsCaption()
             } else {
                 Button("立即检查") { checker.checkNow() }
                     .disabled(checker.isChecking)
@@ -354,11 +362,39 @@ struct AboutSettings: View {
         }
     }
 
+    private var installButtonTitle: String {
+        switch checker.installState {
+        case .readyToInstall: return String(localized: "重启以更新")
+        case .downloading:    return String(localized: "正在下载更新…")
+        case .idle:           return String(localized: "安装更新")
+        }
+    }
+
+    private func installDetailText(for release: ReleaseInfo) -> String {
+        switch checker.installState {
+        case .readyToInstall:
+            let version = checker.readyVersion ?? release.displayVersion
+            return String(localized: "Niche \(version) 已下载完成，重启即可完成安装。")
+        case .downloading:
+            return String(localized: "Niche \(release.displayVersion) 正在后台下载。")
+        case .idle:
+            return String(localized: "Niche \(release.displayVersion) 已可安装（一键自动安装）。")
+        }
+    }
+
     @ViewBuilder private var updateStatusView: some View {
         if checker.isChecking {
             HStack(spacing: EdgeMetrics.standard.innerSpacing) {
                 ProgressView().controlSize(.small)
                 Text("正在检查…").foregroundStyle(.secondary)
+            }
+        } else if checker.installState == .readyToInstall {
+            Label("更新已就绪，重启以安装", systemImage: "arrow.triangle.2.circlepath.circle.fill")
+                .foregroundStyle(.green)
+        } else if checker.installState == .downloading {
+            HStack(spacing: EdgeMetrics.standard.innerSpacing) {
+                ProgressView().controlSize(.small)
+                Text("正在后台下载…").foregroundStyle(.secondary)
             }
         } else if checker.latestRelease != nil {
             Label("发现新版本", systemImage: "arrow.down.circle.fill")
