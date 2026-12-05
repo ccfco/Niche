@@ -45,6 +45,7 @@ targets:
       - package: Sparkle
         product: Sparkle
       - target: NicheFinderSync
+      - sdk: FinderSync.framework
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.ccfco.Niche

@@ -727,7 +727,10 @@ final class NicheController {
         return urls.filter { url in
             guard !url.path.isEmpty, !existing.contains(url.path) else { return false }
             var isDir: ObjCBool = false   // FileManager 命中真实文件系统:跨进程 resourceValues 不可靠
-            return FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir) && isDir.boolValue
+            guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isDir),
+                  isDir.boolValue else { return false }
+            // 与访达扩展一致:package(.app 等)是文件语义,不当作镜像文件夹。
+            return (try? url.resourceValues(forKeys: [.isPackageKey]))?.isPackage != true
         }.map {
             FolderBinding(bookmarkData: DirectoryMirror.makeBookmark(for: $0), path: $0.path)
         }

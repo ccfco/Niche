@@ -1,5 +1,6 @@
 import SwiftUI
 import AppKit
+import FinderSync
 
 // 设置页四个内容分区。原生 grouped Form 的 Section 就是卡片(macOS 26/27 System Settings
 // 视觉语言),各区只声明 Section,不再自绘 SettingsPane/SettingsGroup 那套文字层级分组。
@@ -263,6 +264,8 @@ struct GeneralSettings: View {
     /// SMAppService 状态是系统侧真相,本地只留 UI 镜像;失败弹提示并回读真实状态(不静默)。
     @State private var launchAtLogin = LaunchAtLogin.isEnabled
     @State private var launchError: String?
+    /// 访达扩展的启用状态由系统管理,回到前台时重读,避免显示陈旧镜像。
+    @State private var finderExtensionEnabled = FIFinderSyncController.isExtensionEnabled
 
     var body: some View {
         Section {
@@ -275,12 +278,32 @@ struct GeneralSettings: View {
                         launchAtLogin = LaunchAtLogin.isEnabled   // 回读系统真相
                     }
                 }
+
+            LabeledContent("访达右键菜单") {
+                HStack(spacing: EdgeMetrics.standard.itemSpacing) {
+                    Text(finderExtensionEnabled ? "已启用" : "未启用")
+                        .foregroundStyle(finderExtensionEnabled ? Color.secondary : Color.orange)
+                    Button("管理…") {
+                        FIFinderSyncController.showExtensionManagementInterface()
+                    }
+                }
+            }
+            if !finderExtensionEnabled {
+                Text("在访达中右键文件夹即可固定到 Niche。")
+                    .settingsCaption()
+            }
         } footer: {
             Text("首次访问桌面/文稿/下载等受保护目录时,系统会弹出授权请求;允许后镜像才会实时同步。").settingsCaption()
         }
         // 复用窗口(isReleasedWhenClosed=false):重开设置页时回读系统真相,避免外部改了
         // Login Items 后仍显示陈旧 @State 镜像。
-        .onAppear { launchAtLogin = LaunchAtLogin.isEnabled }
+        .onAppear {
+            launchAtLogin = LaunchAtLogin.isEnabled
+            finderExtensionEnabled = FIFinderSyncController.isExtensionEnabled
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            finderExtensionEnabled = FIFinderSyncController.isExtensionEnabled
+        }
         .alert("无法更改开机自启", isPresented: Binding(
             get: { launchError != nil }, set: { if !$0 { launchError = nil } }
         )) {
@@ -325,7 +348,10 @@ struct AboutSettings: View {
                 get: { checker.autoDownloadEnabled },
                 set: { checker.setAutoDownloadEnabled($0) }
             ))
-            Text("在后台下载新版本，只需重启即可完成安装。")
+            .disabled(!checker.autoCheckEnabled)
+            Text(checker.autoCheckEnabled
+                 ? "在后台下载新版本，只需重启即可完成安装。"
+                 : "开启自动检查更新后，才会在后台下载。")
                 .settingsCaption()
         }
 

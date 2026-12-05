@@ -1,4 +1,7 @@
 import FinderSync
+import os
+
+private let logger = Logger(subsystem: "com.ccfco.Niche.FinderSync", category: "menu")
 
 /// 访达右键扩展:在任意目录提供「固定到 Niche」。
 ///
@@ -21,10 +24,10 @@ final class NicheFinderSyncExtension: FIFinderSync {
                 title: String(localized: "固定到 Niche"),
                 action: #selector(pinSelectedItems(_:))
             )
-        case .contextualMenuForContainer:
-            // 底部路径栏的右键不投递给扩展(FIMenuKind 无此入口);空白处右键固定当前文件夹
-            // 是等价且可达的入口。
-            guard FIFinderSyncController.default().targetedURL() != nil else { return nil }
+        case .contextualMenuForContainer, .contextualMenuForSidebar:
+            // 路径栏与侧边栏共用「当前目标目录」:空白处 / 侧边栏项右键固定它。
+            guard let url = FIFinderSyncController.default().targetedURL(),
+                  Self.isFolder(url) else { return nil }
             return makeMenu(
                 title: String(localized: "固定当前文件夹到 Niche"),
                 action: #selector(pinContainer(_:))
@@ -74,7 +77,18 @@ final class NicheFinderSyncExtension: FIFinderSync {
         NSWorkspace.shared.open(url)
     }
 
+    /// 只认「真实文件夹」:排除普通文件与 .app 等 package。
+    /// 读取失败必须落日志——把错误和「不是文件夹」分开,否则沙盒拒绝会让菜单静默消失。
     private static func isFolder(_ url: URL) -> Bool {
-        (try? url.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+        do {
+            let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
+            guard values.isDirectory == true else { return false }
+            return values.isPackage != true
+        } catch {
+            logger.error(
+                "读取目录属性失败 \(url.path, privacy: .public): \(error.localizedDescription, privacy: .public)"
+            )
+            return false
+        }
     }
 }

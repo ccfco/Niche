@@ -57,22 +57,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// 访达扩展回传:niche://pin?path=<目录>&path=<目录>。扩展是沙盒进程且 Niche 无 App Group,
     /// URL scheme 是唯一不需共享容器的回调通道;多选时重复 query item 传多项。
     func application(_ application: NSApplication, open urls: [URL]) {
-        let paths = urls.flatMap(Self.pinPaths(from:))
+        let paths = urls.flatMap(PinURLParser.paths(from:))
         guard !paths.isEmpty else { return }
         if let controller {
             controller.pinFolderFromExternal(paths.map { URL(fileURLWithPath: $0) })
         } else {
             pendingPinPaths.append(contentsOf: paths)
         }
-    }
-
-    private static func pinPaths(from url: URL) -> [String] {
-        guard url.scheme == "niche", url.host == "pin",
-              let components = URLComponents(url: url, resolvingAgainstBaseURL: false) else { return [] }
-        return (components.queryItems ?? [])
-            .filter { $0.name == "path" }
-            .compactMap(\.value)
-            .filter { !$0.isEmpty }
     }
 
     /// 装配 Sparkle：检测交给 UpdateChecker（appcast.xml），Sparkle 只做安装器，
