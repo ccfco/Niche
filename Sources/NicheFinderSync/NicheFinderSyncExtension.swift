@@ -19,7 +19,7 @@ final class NicheFinderSyncExtension: FIFinderSync {
         case .contextualMenuForItems:
             // 只在选中项全是文件夹时出现——Niche 的 tab 是文件夹镜像,给文件「固定」语义会漂移。
             guard let urls = FIFinderSyncController.default().selectedItemURLs(),
-                  !urls.isEmpty, urls.allSatisfy(Self.isFolder) else { return nil }
+                  !urls.isEmpty, urls.allSatisfy(Self.isPinnableFolder) else { return nil }
             return makeMenu(
                 title: String(localized: "固定到 Niche"),
                 action: #selector(pinSelectedItems(_:))
@@ -27,7 +27,7 @@ final class NicheFinderSyncExtension: FIFinderSync {
         case .contextualMenuForContainer, .contextualMenuForSidebar:
             // 路径栏与侧边栏共用「当前目标目录」:空白处 / 侧边栏项右键固定它。
             guard let url = FIFinderSyncController.default().targetedURL(),
-                  Self.isFolder(url) else { return nil }
+                  Self.isPinnableFolder(url) else { return nil }
             return makeMenu(
                 title: String(localized: "固定当前文件夹到 Niche"),
                 action: #selector(pinContainer(_:))
@@ -69,7 +69,7 @@ final class NicheFinderSyncExtension: FIFinderSync {
 
     /// 一次点击 = 一次 URL 打开:多选时用重复 query item 批量传递,主 app 一次落成多个 tab。
     private func sendPin(for urls: [URL]) {
-        let folders = urls.filter(Self.isFolder)
+        let folders = urls.filter(Self.isPinnableFolder)
         guard !folders.isEmpty,
               var components = URLComponents(string: "niche://pin") else { return }
         components.queryItems = folders.map { URLQueryItem(name: "path", value: $0.path) }
@@ -79,7 +79,7 @@ final class NicheFinderSyncExtension: FIFinderSync {
 
     /// 只认「真实文件夹」:排除普通文件与 .app 等 package。
     /// 读取失败必须落日志——把错误和「不是文件夹」分开,否则沙盒拒绝会让菜单静默消失。
-    private static func isFolder(_ url: URL) -> Bool {
+    private static func isPinnableFolder(_ url: URL) -> Bool {
         do {
             let values = try url.resourceValues(forKeys: [.isDirectoryKey, .isPackageKey])
             guard values.isDirectory == true else { return false }
